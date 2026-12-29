@@ -55,6 +55,11 @@
     .btn-outline.active { background: #111113; color: #fff; border-color: #111113; }
     .btn-danger { background: #fee2e2; color: #b91c1c; padding: 6px 10px; font-size: 12px; }
     .btn-edit { background: #f4f4f5; color: #18181b; padding: 6px 10px; font-size: 12px; border: 1px solid #d4d4d8; }
+    .btn-trash { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 7px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; cursor: pointer; flex-shrink: 0; transition: background 0.15s, transform 0.15s; }
+    .btn-trash:hover { background: #fee2e2; }
+    .btn-trash:active { transform: scale(0.94); }
+    .custom-item-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .custom-item-head label { margin-bottom: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .auth-footer { margin-top: 16px; padding-top: 16px; border-top: 1px solid #f4f4f5; display: flex; flex-direction: column; gap: 10px; }
     .btn-install-login { width: 100%; background: #f4f4f5; color: #18181b; border: 1px solid #e4e4e7; font-size: 12.5px; padding: 9px 12px; }
     .auth-domain { text-align: center; font-size: 11px; color: #a1a1aa; }
@@ -265,6 +270,7 @@
           <div class="edit-mode-group">
             <button type="button" class="edit-mode-btn active" id="btnModeFocus">Click-to-Focus</button>
             <button type="button" class="edit-mode-btn" id="btnModeInline">Ketik Langsung</button>
+            <button type="button" class="edit-mode-btn" id="btnModeTest">Test Website</button>
           </div>
           <div class="viewport-btns">
             <button type="button" class="btn btn-outline active" id="btnDesktop">Desktop</button>
@@ -319,6 +325,7 @@
     };
     const SETTING_LABELS = { hero_title: 'Judul Utama', hero_subtitle: 'Subjudul', about_text: 'Teks Tentang Kami', cta_text: 'Teks Tombol Utama', whatsapp: 'Nomor WhatsApp', banner_url: 'Link Banner', primary_color: 'Warna Tema' };
     const FOCUS_MAP = { hero_title: 'setHeroTitle', hero_subtitle: 'setHeroSubtitle', about_text: 'setAboutText', cta_text: 'setCtaText', banner_url: 'setBannerUrl', whatsapp: 'setWhatsapp' };
+    const TRASH_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`;
 
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     let currentSite = null, productsCache = [], settingsCache = null, customTextsCache = {}, customImagesCache = {}, undoStack = [], previewEditMode = 'focus', pendingInlineCount = 0;
@@ -329,7 +336,7 @@
     const siteIframe = document.getElementById('siteIframe'), previewUrlText = document.getElementById('previewUrlText'), openLiveLink = document.getElementById('openLiveLink');
     const settingsSavedMsg = document.getElementById('settingsSavedMsg'), btnUndo = document.getElementById('btnUndo'), wpBody = document.getElementById('wpBody'), toast = document.getElementById('toast');
     const inlineSaveBar = document.getElementById('inlineSaveBar'), inlineSaveText = document.getElementById('inlineSaveText');
-    const btnModeFocus = document.getElementById('btnModeFocus'), btnModeInline = document.getElementById('btnModeInline');
+    const btnModeFocus = document.getElementById('btnModeFocus'), btnModeInline = document.getElementById('btnModeInline'), btnModeTest = document.getElementById('btnModeTest');
     const installModal = document.getElementById('installModal');
 
     let deferredInstallPrompt = null;
@@ -371,13 +378,23 @@
       const fieldsDiv = document.getElementById('customTextsFields');
       const keys = Object.keys(customTextsCache);
       fieldsDiv.innerHTML = keys.map(key => `
-        <div style="margin-bottom:10px;">
-          <label for="ct_${escapeHtml(key)}">${escapeHtml(key)}</label>
-          <textarea id="ct_${escapeHtml(key)}" data-custom-key="${escapeHtml(key)}" rows="2">${escapeHtml(customTextsCache[key])}</textarea>
+        <div style="margin-bottom:10px; padding:10px; border:1px solid #e4e4e7; border-radius:10px; background:#fafafa;">
+          <div class="custom-item-head">
+            <label for="ct_${escapeHtml(key)}">${escapeHtml(key)}</label>
+            <button type="button" class="btn-trash" data-del-text="${escapeHtml(key)}" title="Hapus item ini">${TRASH_ICON}</button>
+          </div>
+          <textarea id="ct_${escapeHtml(key)}" data-custom-key="${escapeHtml(key)}" rows="2" style="margin-bottom:0;">${escapeHtml(customTextsCache[key])}</textarea>
         </div>
       `).join('');
       fieldsDiv.querySelectorAll('textarea').forEach(ta => {
         ta.addEventListener('input', () => { customTextsCache[ta.dataset.customKey] = ta.value; });
+      });
+      fieldsDiv.querySelectorAll('button[data-del-text]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          delete customTextsCache[btn.dataset.delText];
+          renderCustomTextInputs();
+          showToast('Item dihapus. Klik Simpan Tampilan untuk menyimpan.');
+        });
       });
       updateCustomContainerVisibility();
     }
@@ -390,13 +407,24 @@
         const safeVal = escapeHtml(val);
         return `
           <div style="margin-bottom:12px; padding:10px; border:1px solid #e4e4e7; border-radius:10px; background:#fafafa;">
-            <label style="margin-bottom:6px;">Gambar: ${escapeHtml(key)}</label>
+            <div class="custom-item-head">
+              <label>Gambar: ${escapeHtml(key)}</label>
+              <button type="button" class="btn-trash" data-del-img="${escapeHtml(key)}" title="Hapus gambar ini">${TRASH_ICON}</button>
+            </div>
             <img id="img_prev_${escapeHtml(key)}" src="${safeVal}" alt="Preview" style="width:100%; max-height:120px; object-fit:cover; border-radius:8px; margin-bottom:8px; border:1px solid #e4e4e7; ${val ? '' : 'display:none;'}" />
             <input type="file" accept="image/*" data-img-file="${escapeHtml(key)}" style="margin-bottom:8px;" />
             <input type="url" id="img_url_${escapeHtml(key)}" data-img-url="${escapeHtml(key)}" value="${safeVal}" placeholder="Atau paste link gambar (https://...)" style="margin-bottom:0;" />
           </div>
         `;
       }).join('');
+
+      fieldsDiv.querySelectorAll('button[data-del-img]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          delete customImagesCache[btn.dataset.delImg];
+          renderCustomImageInputs();
+          showToast('Gambar dihapus dari daftar. Klik Simpan Tampilan untuk menyimpan.');
+        });
+      });
 
       fieldsDiv.querySelectorAll('input[data-img-url]').forEach(inp => {
         inp.addEventListener('input', () => {
@@ -438,17 +466,22 @@
       previewEditMode = mode;
       btnModeFocus.classList.toggle('active', mode === 'focus');
       btnModeInline.classList.toggle('active', mode === 'inline');
+      btnModeTest.classList.toggle('active', mode === 'test');
       sendModeToIframe();
-      showToast(mode === 'inline' ? 'Mode Ketik Langsung aktif' : 'Mode Click-to-Focus aktif');
+      if (mode === 'test') showToast('Mode Test Website aktif — navigasi normal');
+      else if (mode === 'inline') showToast('Mode Ketik Langsung aktif');
+      else showToast('Mode Click-to-Focus aktif');
     }
     btnModeFocus.addEventListener('click', () => setPreviewEditMode('focus'));
     btnModeInline.addEventListener('click', () => setPreviewEditMode('inline'));
+    btnModeTest.addEventListener('click', () => setPreviewEditMode('test'));
     siteIframe.addEventListener('load', () => setTimeout(sendModeToIframe, 400));
 
     window.addEventListener('message', (event) => {
       const data = event.data;
       if (!data || !data.type) return;
       if (data.type === 'CMS_READY') { sendModeToIframe(); return; }
+      if (previewEditMode === 'test') return;
 
       if (data.type === 'CMS_FOCUS_FIELD') {
         if (window.innerWidth <= 860) {
