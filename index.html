@@ -472,6 +472,17 @@
       return safe;
     }
 
+    // Cegah tombol Enter men-submit form (harus klik tombol Simpan)
+    ['settingsForm', 'productForm'].forEach(formId => {
+      const form = document.getElementById(formId);
+      if (!form) return;
+      form.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
+          e.preventDefault();
+        }
+      });
+    });
+
     // Riwayat Perubahan (localStorage)
     function getHistoryKey() {
       return currentSite ? `cms_history_${currentSite.id}` : 'cms_history_default';
