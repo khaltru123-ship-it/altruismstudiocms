@@ -3,74 +3,208 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Client Admin Panel</title>
+  <meta name="theme-color" content="#0f0f12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Altruism CMS" />
+  <title>Altruism Studio CMS</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23111113'/%3E%3Cpath d='M32 14L49 48H41.5L32 28.5L22.5 48H15L32 14Z' fill='%23ffffff'/%3E%3Ccircle cx='32' cy='43' r='3.5' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23111113'/%3E%3Cpath d='M96 42L147 144H124.5L96 85.5L67.5 144H45L96 42Z' fill='%23ffffff'/%3E%3Ccircle cx='96' cy='129' r='10' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
+    :root {
+      --bg: #f4f4f5;
+      --surface: #ffffff;
+      --ink: #111113;
+      --muted: #71717a;
+      --border: #e4e4e7;
+      --border-strong: #d4d4d8;
+      --accent: #111113;
+      --radius: 10px;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
-    html, body { width: 100%; height: 100%; overflow: hidden; background: #f4f4f5; color: #18181b; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); }
+
+    /* Keyframe Animations */
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(20px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes tabFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.94) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes backdropFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes floatGlow {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(18px, -14px) scale(1.06); }
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    @keyframes shellReveal {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
 
     /* Login Screen */
     .auth-wrapper {
-      height: 100vh; height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 20px; background: #f4f4f5;
+      position: relative;
+      height: 100vh; height: 100dvh;
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+      background: #0d0d10;
+      overflow: hidden;
     }
-    .auth-card {
-      background: #ffffff; width: 100%; max-width: 400px; padding: 32px; border-radius: 16px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.06); border: 1px solid #e4e4e7;
+    .auth-bg-grid {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(circle at center, black 35%, transparent 80%);
+      -webkit-mask-image: radial-gradient(circle at center, black 35%, transparent 80%);
+      pointer-events: none;
     }
-    .auth-card h1 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
-    .auth-card p { font-size: 14px; color: #71717a; margin-bottom: 24px; }
+    .auth-glow {
+      position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.35; pointer-events: none;
+      animation: floatGlow 10s ease-in-out infinite;
+    }
+    .auth-glow.g1 { width: 380px; height: 380px; background: #3f3f46; top: -90px; left: -60px; }
+    .auth-glow.g2 { width: 320px; height: 320px; background: #27272a; bottom: -80px; right: -40px; animation-delay: -5s; }
 
-    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; color: #3f3f46; }
-    select, input, textarea {
-      width: 100%; padding: 9px 11px; border: 1px solid #d4d4d8; border-radius: 8px;
-      font-size: 13px; background: #fff; margin-bottom: 12px; outline: none; transition: border 0.2s;
+    .auth-card {
+      position: relative; z-index: 2;
+      background: rgba(255, 255, 255, 0.98);
+      width: 100%; max-width: 420px;
+      padding: 36px 32px 30px;
+      border-radius: 22px;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.12);
+      animation: cardEnter 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
-    select:focus, input:focus, textarea:focus { border-color: #18181b; }
-    textarea { resize: vertical; min-height: 64px; }
+    .brand-mark {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 20px;
+    }
+    .brand-icon {
+      width: 42px; height: 42px; border-radius: 12px; background: #111113;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.18);
+    }
+    .brand-icon svg { width: 22px; height: 22px; }
+    .brand-text h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; color: #111113; }
+    .brand-text span { font-size: 11.5px; font-weight: 500; color: #71717a; display: block; margin-top: 2px; }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 600; color: #3f3f46;
+      background: #f4f4f5; border: 1px solid #e4e4e7;
+      padding: 4px 10px; border-radius: 999px; margin-bottom: 14px;
+    }
+    .status-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: #16a34a;
+      animation: pulseDot 2s ease-in-out infinite;
+    }
+    .auth-desc { font-size: 13.5px; color: #52525b; margin-bottom: 22px; line-height: 1.5; }
+
+    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; color: #3f3f46; }
+    select, input, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius);
+      font-size: 13px; background: #fff; margin-bottom: 13px; outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      color: var(--ink);
+    }
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 3px rgba(17,17,19,0.08);
+    }
+    textarea { resize: vertical; min-height: 68px; line-height: 1.45; }
 
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      padding: 9px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
-      border: none; cursor: pointer; transition: opacity 0.2s, background 0.2s; text-decoration: none;
-      white-space: nowrap;
+      padding: 10px 14px; border-radius: var(--radius); font-size: 13px; font-weight: 600;
+      border: none; cursor: pointer; text-decoration: none; white-space: nowrap;
+      transition: transform 0.15s ease, opacity 0.2s ease, background 0.2s ease, border-color 0.2s ease;
     }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary { background: #18181b; color: #fff; width: 100%; }
-    .btn-primary:hover:not(:disabled) { opacity: 0.9; }
+    .btn-primary { background: #111113; color: #fff; width: 100%; }
+    .btn-primary:hover:not(:disabled) { background: #27272a; }
     .btn-secondary { background: #e4e4e7; color: #18181b; }
+    .btn-secondary:hover:not(:disabled) { background: #d4d4d8; }
     .btn-outline { background: #fff; color: #18181b; border: 1px solid #d4d4d8; }
-    .btn-outline.active { background: #18181b; color: #fff; border-color: #18181b; }
+    .btn-outline:hover:not(:disabled) { border-color: #18181b; }
+    .btn-outline.active { background: #111113; color: #fff; border-color: #111113; }
     .btn-danger { background: #fee2e2; color: #b91c1c; padding: 6px 10px; font-size: 12px; }
+    .btn-danger:hover:not(:disabled) { background: #fecaca; }
     .btn-edit { background: #f4f4f5; color: #18181b; padding: 6px 10px; font-size: 12px; border: 1px solid #d4d4d8; }
+    .btn-edit:hover:not(:disabled) { background: #e4e4e7; }
+
+    .auth-footer {
+      margin-top: 16px; padding-top: 16px; border-top: 1px solid #f4f4f5;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .btn-install-login {
+      width: 100%; background: #f4f4f5; color: #18181b; border: 1px solid #e4e4e7;
+      font-size: 12.5px; padding: 9px 12px;
+    }
+    .btn-install-login:hover { background: #e4e4e7; }
+    .auth-domain {
+      text-align: center; font-size: 11px; color: #a1a1aa; letter-spacing: 0.01em;
+    }
 
     .error-msg {
       background: #fee2e2; color: #b91c1c; font-size: 13px; padding: 10px 12px;
-      border-radius: 8px; margin-bottom: 16px; display: none;
+      border-radius: 8px; margin-bottom: 16px; display: none; animation: tabFade 0.25s ease;
     }
     .success-msg {
       background: #dcfce7; color: #166534; font-size: 12px; padding: 8px 10px;
-      border-radius: 8px; margin-bottom: 12px; display: none;
+      border-radius: 8px; margin-bottom: 12px; display: none; animation: tabFade 0.25s ease;
     }
 
     /* Shell */
     .wp-shell {
       display: none; position: fixed; inset: 0; width: 100%; height: 100%; flex-direction: column;
+      animation: shellReveal 0.35s ease;
     }
 
     .wp-topbar {
-      height: 54px; background: #18181b; color: #fff; display: flex; align-items: center;
+      height: 54px; background: #111113; color: #fff; display: flex; align-items: center;
       justify-content: space-between; padding: 0 14px; flex-shrink: 0; gap: 10px;
     }
-    .wp-brand { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; min-width: 0; }
+    .wp-brand { display: flex; align-items: center; gap: 9px; font-size: 13.5px; font-weight: 700; min-width: 0; }
+    .wp-brand-logo {
+      width: 26px; height: 26px; border-radius: 7px; background: rgba(255,255,255,0.12);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
     .wp-badge {
-      background: #27272a; color: #e4e4e7; font-size: 12px; font-weight: 500;
+      background: #27272a; color: #e4e4e7; font-size: 11.5px; font-weight: 500;
       padding: 4px 10px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .wp-topbar-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .wp-topbar .btn-top {
-      background: #27272a; color: #fff; padding: 6px 10px; font-size: 12px; border-radius: 6px;
+      background: #27272a; color: #fff; padding: 6px 10px; font-size: 12px; border-radius: 7px;
     }
     .wp-topbar .btn-top:hover:not(:disabled) { background: #3f3f46; }
+    .wp-topbar .btn-install-top {
+      background: #fff; color: #111113; padding: 6px 10px; font-size: 12px; border-radius: 7px;
+    }
+    .wp-topbar .btn-install-top:hover { background: #e4e4e7; }
 
     /* Mobile Mode Switcher (Editor vs Preview) */
     .mobile-switcher {
@@ -91,12 +225,14 @@
     .tab-btn {
       flex: 1; padding: 11px 4px; font-size: 11.5px; font-weight: 600; background: none;
       border: none; border-bottom: 2px solid transparent; color: #71717a; cursor: pointer;
+      transition: color 0.2s, border-color 0.2s, background 0.2s;
     }
-    .tab-btn.active { color: #18181b; border-bottom-color: #18181b; background: #fff; }
+    .tab-btn:hover { color: #18181b; }
+    .tab-btn.active { color: #111113; border-bottom-color: #111113; background: #fff; }
 
     .sidebar-content { flex: 1; overflow-y: auto; padding: 16px; }
     .panel-section { display: none; }
-    .panel-section.active { display: block; }
+    .panel-section.active { display: block; animation: tabFade 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
 
     .preview-img {
       width: 100%; max-height: 140px; object-fit: cover; border-radius: 8px;
@@ -108,6 +244,13 @@
     .product-card {
       display: flex; gap: 10px; padding: 10px; border: 1px solid #e4e4e7;
       border-radius: 10px; align-items: center; background: #fafafa;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      animation: fadeSlideUp 0.25s ease both;
+    }
+    .product-card:hover {
+      border-color: #d4d4d8;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      transform: translateY(-1px);
     }
     .product-thumb {
       width: 56px; height: 56px; border-radius: 8px; object-fit: cover;
@@ -127,6 +270,7 @@
     .history-list { display: flex; flex-direction: column; gap: 10px; }
     .history-card {
       border: 1px solid #e4e4e7; border-radius: 10px; padding: 12px; background: #fafafa;
+      animation: fadeSlideUp 0.25s ease both;
     }
     .history-top {
       display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;
@@ -179,27 +323,41 @@
     }
     .site-iframe.mobile { width: 390px; max-width: 100%; }
 
-    /* Confirm Modal */
+    /* Modal (Confirm & Install Guide) */
     .confirm-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100;
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100;
       display: none; align-items: center; justify-content: center; padding: 20px;
+      backdrop-filter: blur(4px);
     }
-    .confirm-backdrop.open { display: flex; }
+    .confirm-backdrop.open { display: flex; animation: backdropFade 0.2s ease; }
     .confirm-box {
-      background: #fff; width: 100%; max-width: 360px; border-radius: 14px;
-      padding: 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.2); border: 1px solid #e4e4e7;
+      background: #fff; width: 100%; max-width: 370px; border-radius: 16px;
+      padding: 24px; box-shadow: 0 24px 60px rgba(0,0,0,0.25); border: 1px solid #e4e4e7;
+      animation: modalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .confirm-box h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
-    .confirm-box p { font-size: 13px; color: #52525b; margin-bottom: 20px; line-height: 1.5; }
+    .confirm-box p { font-size: 13px; color: #52525b; margin-bottom: 18px; line-height: 1.5; }
     .confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+    .install-steps {
+      display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px;
+    }
+    .install-step {
+      background: #f4f4f5; border: 1px solid #e4e4e7; border-radius: 10px;
+      padding: 10px 12px; font-size: 12.5px; line-height: 1.45; color: #27272a;
+    }
+    .install-step strong { color: #111113; display: block; margin-bottom: 2px; font-size: 12px; }
 
     /* Toast */
     .toast {
-      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-      background: #18181b; color: #fff; padding: 10px 16px; border-radius: 999px;
-      font-size: 13px; font-weight: 500; z-index: 90; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(16px);
+      background: #111113; color: #fff; padding: 10px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 500; z-index: 90;
+      opacity: 0; pointer-events: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .toast.show { display: block; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
     /* Responsive Mobile (Full Width & Height) */
     @media (max-width: 860px) {
@@ -236,6 +394,7 @@
       }
       .viewport-btns #btnDesktop, .viewport-btns #btnMobile { display: none; }
       #openLiveLink { display: none; }
+      .wp-topbar .btn-install-top .install-label { display: none; }
     }
   </style>
 </head>
@@ -243,9 +402,26 @@
 
   <!-- HALAMAN LOGIN -->
   <div id="loginView" class="auth-wrapper">
+    <div class="auth-bg-grid"></div>
+    <div class="auth-glow g1"></div>
+    <div class="auth-glow g2"></div>
+
     <div class="auth-card">
-      <h1>Admin Panel Klien</h1>
-      <p>Pilih website kamu dan masukkan password untuk membuka editor & preview langsung.</p>
+      <div class="brand-mark">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 3.5L20 19.5H16.5L12 10.5L7.5 19.5H4L12 3.5Z" fill="#fff"/>
+            <circle cx="12" cy="17" r="1.8" fill="#fff"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Altruism Studio CMS</h1>
+          <span>Client Website &amp; Content Manager</span>
+        </div>
+      </div>
+
+      <div class="status-pill"><span class="status-dot"></span> Sistem Online · Live Sync</div>
+      <p class="auth-desc">Pilih website kamu dan masukkan password untuk mulai mengelola produk, teks, dan tampilan secara langsung.</p>
 
       <div id="loginError" class="error-msg"></div>
 
@@ -262,6 +438,14 @@
 
         <button type="submit" class="btn btn-primary" id="loginBtn">Masuk ke Dashboard</button>
       </form>
+
+      <div class="auth-footer">
+        <button type="button" class="btn btn-install-login" id="btnInstallLogin">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download / Tambah ke Menu Utama
+        </button>
+        <div class="auth-domain">altruismstudiocms.vercel.app</div>
+      </div>
     </div>
   </div>
 
@@ -269,10 +453,20 @@
   <div id="dashboardView" class="wp-shell">
     <div class="wp-topbar">
       <div class="wp-brand">
-        <span class="brand-label">Studio CMS</span>
+        <div class="wp-brand-logo" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+            <path d="M12 3.5L20 19.5H16.5L12 10.5L7.5 19.5H4L12 3.5Z" fill="#fff"/>
+            <circle cx="12" cy="17" r="1.8" fill="#fff"/>
+          </svg>
+        </div>
+        <span class="brand-label">Altruism Studio</span>
         <span class="wp-badge" id="activeSiteName">Nama Website</span>
       </div>
       <div class="wp-topbar-actions">
+        <button id="btnInstallTop" class="btn btn-install-top" title="Pasang ke Menu Utama HP / Laptop">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="install-label">Install</span>
+        </button>
         <button id="btnUndo" class="btn btn-top" disabled title="Batalkan perubahan terakhir">↶ Undo</button>
         <a id="openLiveLink" href="#" target="_blank" class="btn btn-top">Buka Website ↗</a>
         <button id="logoutBtn" class="btn btn-top">Keluar</button>
@@ -302,10 +496,10 @@
               <input type="hidden" id="editId" />
 
               <label for="prodName">Nama Produk</label>
-              <input type="text" id="prodName" placeholder="Contoh: Sirih Gading Neon" required />
+              <input type="text" id="prodName" placeholder="Contoh: Donat Matcha Crumble" required />
 
               <label for="prodPrice">Harga (Rp)</label>
-              <input type="number" id="prodPrice" placeholder="Contoh: 25000" min="0" required />
+              <input type="number" id="prodPrice" placeholder="Contoh: 15000" min="0" required />
 
               <label for="prodDesc">Deskripsi</label>
               <textarea id="prodDesc" placeholder="Tulis deskripsi singkat produk..."></textarea>
@@ -403,9 +597,96 @@
     </div>
   </div>
 
+  <!-- MODAL PANDUAN INSTALL APLIKASI -->
+  <div id="installModal" class="confirm-backdrop">
+    <div class="confirm-box">
+      <h3>Pasang Altruism Studio CMS</h3>
+      <p>Tambahkan ke menu utama HP atau laptop agar bisa dibuka seperti aplikasi sendiri.</p>
+      <div class="install-steps">
+        <div class="install-step">
+          <strong>Android (Chrome)</strong>
+          Ketuk ikon titik tiga (⋮) di pojok kanan atas, lalu pilih <b>Tambahkan ke layar utama</b> / <b>Instal aplikasi</b>.
+        </div>
+        <div class="install-step">
+          <strong>iPhone / iPad (Safari)</strong>
+          Ketuk tombol <b>Share</b> (ikon kotak dengan panah ke atas), lalu pilih <b>Add to Home Screen</b>.
+        </div>
+        <div class="install-step">
+          <strong>Laptop (Chrome / Edge)</strong>
+          Klik ikon <b>Install</b> (⊕) di sisi kanan kolom alamat browser, atau lewat menu browser → <b>Install Altruism Studio CMS</b>.
+        </div>
+      </div>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn-primary" id="closeInstallModal" style="width:auto;">Mengerti</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
+    // =========================================
+    // Daftarkan PWA Manifest dinamis (single-file)
+    // =========================================
+    (function setupManifest() {
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#111113"/><path d="M256 112L392 384H332L256 228L180 384H120L256 112Z" fill="#ffffff"/><circle cx="256" cy="344" r="28" fill="#ffffff"/></svg>`;
+      const iconUrl = 'data:image/svg+xml;base64,' + btoa(iconSvg);
+      const manifest = {
+        name: 'Altruism Studio CMS',
+        short_name: 'Altruism CMS',
+        description: 'Dashboard pengelolaan konten & produk klien Altruism Studio.',
+        start_url: 'https://altruismstudiocms.vercel.app/',
+        scope: '/',
+        display: 'standalone',
+        background_color: '#0d0d10',
+        theme_color: '#111113',
+        icons: [
+          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+        ]
+      };
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+      document.head.appendChild(link);
+    })();
+
+    // =========================================
+    // Handler Tombol Download / Install Aplikasi
+    // =========================================
+    let deferredInstallPrompt = null;
+    const installModal = document.getElementById('installModal');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    async function handleInstallClick() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          showToast('Altruism Studio CMS berhasil dipasang!');
+        }
+        deferredInstallPrompt = null;
+      } else {
+        installModal.classList.add('open');
+      }
+    }
+
+    document.getElementById('btnInstallLogin').addEventListener('click', handleInstallClick);
+    document.getElementById('btnInstallTop').addEventListener('click', handleInstallClick);
+    document.getElementById('closeInstallModal').addEventListener('click', () => {
+      installModal.classList.remove('open');
+    });
+    installModal.addEventListener('click', (e) => {
+      if (e.target === installModal) installModal.classList.remove('open');
+    });
+
+    // =========================================
+    // Konfigurasi Supabase
+    // =========================================
     const SUPABASE_URL = 'https://eruvhqoxgwfmzpolason.supabase.co';
     const SUPABASE_ANON_KEY = 'sb_publishable_dUoWlHMU2KXJSNJd_KY1jA_mB-CrIOv';
 
@@ -449,10 +730,12 @@
     const wpBody = document.getElementById('wpBody');
     const toast = document.getElementById('toast');
 
+    let toastTimer = null;
     function showToast(msg) {
       toast.textContent = msg;
       toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 2500);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
     }
 
     function escapeHtml(str) {
@@ -465,14 +748,14 @@
 
     function formatValue(val, isColor = false) {
       if (val === undefined || val === null || val === '') return '(kosong / bawaan)';
-      const safe = escapeHtml(val);
+      const safe = escapeHtml(val).replace(/\n/g, ' / ');
       if (isColor && /^#[0-9a-fA-F]{6}$/.test(val)) {
         return `<span class="color-dot" style="background:${safe}"></span>${safe}`;
       }
       return safe;
     }
 
-    // Cegah tombol Enter men-submit form (harus klik tombol Simpan)
+    // Cegah tombol Enter men-submit form pada tag INPUT (TEXTAREA tetap bisa turun baris)
     ['settingsForm', 'productForm'].forEach(formId => {
       const form = document.getElementById(formId);
       if (!form) return;
@@ -675,6 +958,10 @@
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       loginError.style.display = 'none';
+      const loginBtn = document.getElementById('loginBtn');
+      loginBtn.disabled = true;
+      loginBtn.textContent = 'Memeriksa...';
+
       const siteId = document.getElementById('websiteSelect').value;
       const password = document.getElementById('passwordInput').value.trim();
 
@@ -683,6 +970,9 @@
         .select('id, nama_website, password')
         .eq('id', siteId)
         .single();
+
+      loginBtn.disabled = false;
+      loginBtn.textContent = 'Masuk ke Dashboard';
 
       if (error || !data) {
         loginError.textContent = 'Gagal terhubung ke database: ' + (error?.message || 'tabel tidak ditemukan');
